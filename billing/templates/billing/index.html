@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Invoicer</title>
+  <meta http-equiv="refresh" content="5">
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 50rem; margin: 2rem auto; }
+    td, th { padding: .35rem .8rem; border-bottom: 1px solid #ddd; text-align: left; }
+    .overdue { color: #cf222e; } .issued { color: #1a7f37; } .queued { color: #9a6700; }
+  </style>
+</head>
+<body>
+  <h1>Invoicer</h1>
+  <p id="counts">
+    Draft {{ counts.draft|default:0 }} · Queued {{ counts.queued|default:0 }} ·
+    Issued {{ counts.issued|default:0 }} · Overdue {{ counts.overdue|default:0 }}
+  </p>
+  <p id="beats">
+    Celery worker: {% if beats.worker %}last task {{ beats.worker|timesince }} ago{% else %}no task run yet{% endif %} ·
+    Celery beat: {% if beats.beat %}last run {{ beats.beat|timesince }} ago{% else %}not run yet{% endif %}
+  </p>
+  <table>
+    <tr><th>Number</th><th>Customer</th><th>Due</th><th>Total</th><th>Status</th><th></th></tr>
+    {% for invoice in invoices %}
+      <tr>
+        <td>{{ invoice.number|default:"—" }}</td>
+        <td>{{ invoice.customer }}</td>
+        <td>{{ invoice.due_on }}</td>
+        <td>{% if invoice.number %}${{ invoice.total }}{% endif %}</td>
+        <td class="{{ invoice.status }}">{{ invoice.status }}</td>
+        <td>{% if invoice.status == "draft" %}
+          <form method="post" action="{% url 'issue' invoice.pk %}">{% csrf_token %}<button>Issue</button></form>
+        {% endif %}</td>
+      </tr>
+    {% endfor %}
+  </table>
+</body>
+</html>
